@@ -39,6 +39,16 @@ button{background:#ff8a1f;border-radius:8px}.set button{background:#2a8cff}
 @keyframes pl{50%{transform:scale(1.07)}}
 @media (prefers-reduced-motion:reduce){.cl,#ti button{animation:none}}
 .pl{position:absolute;inset:-5%;background-size:cover;background-position:center;pointer-events:none;will-change:transform}#ti.art .cl{display:none}
+#ti.m h1,#ti.m button{display:none}
+#ov{background:none;z-index:6}
+#card{--ink:#d9f2ff;--dim:#8fb4dd;color:#d9f2ff;color-scheme:dark;background:rgba(10,16,48,.84);border:3px solid #33e6ff;border-radius:14px;box-shadow:0 0 24px rgba(51,230,255,.45),inset 0 0 18px rgba(108,67,255,.28);backdrop-filter:blur(6px)}
+#card h1{color:#e9fdff;-webkit-text-stroke:2px #6c43ff;paint-order:stroke fill;text-shadow:0 0 8px #33e6ff;letter-spacing:4px}
+#card p{color:#9fc2e8}
+#card kbd{background:#1a2466;color:#d9f2ff;border:1px solid #33e6ff}
+#card .set,#card .row{border-bottom-color:#27407a}
+#card .sg{background:rgba(20,30,80,.7);border-color:#27407a}#card .sg.on{background:#1b2c78;border-color:#33e6ff;box-shadow:0 0 10px rgba(51,230,255,.5)}#card .sg span{color:#8fb4dd}
+#card button{background:linear-gradient(#3a2494,#141a4a);color:#d9fbff;border:2px solid #33e6ff;box-shadow:0 0 10px rgba(51,230,255,.5)}
+#card .set button{background:#1a2466;box-shadow:none;border:1px solid #33e6ff}
 </style>
 </head>
 <body>
@@ -195,7 +205,7 @@ async function loadArt(){
 }
 addEventListener('pointermove',e=>{parTX=e.clientX/innerWidth-.5;parTY=e.clientY/innerHeight-.5;lastMove=performance.now()});
 function parTick(){
-  if(state!=='title'||!tpl.length||reduceMo.matches)return;
+  if((state!=='title'&&state!=='menu')||!tpl.length||reduceMo.matches)return;
   const n=performance.now();if(n-lastMove>3000){parTX=Math.sin(n/3500)*.3;parTY=Math.cos(n/4200)*.15}
   parX+=(parTX-parX)*.06;parY+=(parTY-parY)*.06;
   tpl.forEach(l=>l.el.style.transform=`translate(${-parX*l.d*2}px,${-parY*l.d*1.2}px)`);
@@ -224,7 +234,7 @@ function title(){
   state='title';ov.style.display='none';const t=$('ti');t.style.display='flex';
   if(!t.querySelector('.cl'))for(let i=0;i<8;i++){const c=document.createElement('div');c.className='cl';c.style.cssText=`top:${5+i*11}%;animation-duration:${50+i*9}s;animation-delay:-${i*13}s;--s:${.7+i%3*.4}`;t.prepend(c)}
 }
-function toMenu(){if(state!=='title')return;$('ti').style.display='none';menu()}
+function toMenu(){if(state!=='title')return;menu()}
 // BMS support: P1 7-key + scratch, tempo changes and stops, keysounds and BGM. Long notes play as single notes.
 // input calibration: tap to a steady beep, the median offset is applied to every judgement
 let calBus=null,cal=null;
@@ -234,7 +244,7 @@ function calStart(v){
   calBus=ac.createGain();calBus.connect(master);master.gain.cancelScheduledValues(0);master.gain.value=.7;
   for(let i=0;i<N;i++){const t=b0+i*P,o=ac.createOscillator(),g=ac.createGain();o.frequency.value=i%4?880:1320;g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.08);o.connect(g);g.connect(calBus);o.start(t);o.stop(t+.1)}
   cal={b0,N,P,id,v,d:[],s:new Set()};card.className='';
-  if(v){state='calv';ov.style.display='none'}else{state='cal';ov.style.display='flex';calShow()}
+  if(v){state='calv';ov.style.display='none';$('ti').style.display='none'}else{state='cal';ov.style.display='flex';calShow()}
   setTimeout(()=>{if((state==='cal'||state==='calv')&&cal&&cal.id===id)calFinish()},(N*P+2)*1000);
 }
 function calShow(done){
@@ -505,7 +515,7 @@ function keySound(l){
 }
 
 function start(){
-  audioInit();ac.resume();kbind=null;binding=null;layout();endAt=0;musOn=false;master.gain.cancelScheduledValues(0);master.gain.value=.55;
+  audioInit();ac.resume();kbind=null;binding=null;layout();endAt=0;$('ti').style.display='none';musOn=false;master.gain.cancelScheduledValues(0);master.gain.value=.55;
   useMidi=S.song===SONGS.length+2&&!!midi;useBms=useMidi||(S.song===SONGS.length+1&&!!bms);useTrack=S.song===SONGS.length&&!!trackBuf;const sg=SONGS[S.song]||SONGS[0];curSong=!useTrack&&!useBms&&SONGS.indexOf(sg)>0?sg:null;
   if(useTrack){BPM=S.bpm;OFF=S.off;BEAT=60/BPM;STEP=BEAT/4;BARS=Math.max(4,Math.floor((trackBuf.duration-OFF-2)/(BEAT*4)))}
   else{BPM=sg.bpm;OFF=0;BEAT=60/BPM;STEP=BEAT/4;BARS=sg.bars}
@@ -517,9 +527,9 @@ function start(){
 }
 function menu(){
   try{src&&src.stop()}catch(e){}
-  if(calBus)calBus.disconnect();if(bms&&bms.bus)bms.bus.disconnect();state='menu';ov.style.display='flex';ov.style.backgroundImage='';card.style.background='';card.className='';musicStart();
+  if(calBus)calBus.disconnect();if(bms&&bms.bus)bms.bus.disconnect();state='menu';ov.style.display='flex';ov.style.backgroundImage='';card.style.background='';card.className='';const tt=$('ti');tt.style.display='flex';tt.classList.add('m');musicStart();
   const chk=(k,t)=>`<label class="set">${t}<input type="checkbox" data-k="${k}"${S[k]?' checked':''}></label>`;
-  card.innerHTML=`<h1>TURNTABLE 7</h1>
+  card.innerHTML=`<h1>PR:7K</h1>
   <p>Hi-speed <kbd>↑</kbd> <kbd>↓</kbd> · Lane cover <kbd>←</kbd> <kbd>→</kbd> · Quit <kbd>Esc</kbd></p>
   <div class="set">Keys<span id="kn">${keyText()}</span><span><button id="kb">Rebind</button> <button id="kr">Reset</button></span></div>
   <label class="set">Difficulty<small style="font-size:13px;color:var(--dim)">also picks BMS chart</small><select id="df">${DIFFS.map((d,i)=>`<option value="${i}"${S.diff===i?' selected':''}>${d.n}</option>`).join('')}</select></label>
@@ -582,7 +592,7 @@ function result(){
   ${NAMES.map((n,i)=>`<div class="row"><span style="color:${JCOL[i]}">${n}</span><b>${counts[i]}</b></div>`).join('')}
   <div class="row"><span>Max combo</span><b>${maxCombo}</b></div>
   <div class="row"><span>Fast / Slow</span><b>${fast} / ${slow}</b></div>
-  <button id="go">Play again</button> <button id="mn" style="background:#2a8cff">Menu</button>`;$('mn').onclick=menu;
+  <button id="go">Play again</button> <button id="mn">Menu</button>`;$('mn').onclick=menu;
   document.getElementById('go').onclick=start;document.getElementById('go').focus();
 }
 
