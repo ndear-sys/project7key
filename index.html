@@ -38,6 +38,7 @@ button{background:#ff8a1f;border-radius:8px}.set button{background:#2a8cff}
 @keyframes dr{from{transform:translateX(-320px) scale(var(--s))}to{transform:translateX(110vw) scale(var(--s))}}
 @keyframes pl{50%{transform:scale(1.07)}}
 @media (prefers-reduced-motion:reduce){.cl,#ti button{animation:none}}
+.pl{position:absolute;inset:-5%;background-size:cover;background-position:center;pointer-events:none;will-change:transform}#ti.art .cl{display:none}
 </style>
 </head>
 <body>
@@ -50,7 +51,7 @@ button{background:#ff8a1f;border-radius:8px}.set button{background:#2a8cff}
 const C=document.getElementById('c'),X=C.getContext('2d'),ov=document.getElementById('ov'),card=document.getElementById('card');
 const W=600,H=720,HIT=600;let BPM=164,BEAT=60/BPM,STEP=BEAT/4,BARS=32;
 const $=id=>document.getElementById(id);
-let S={scratch:true,ui:true,ksnd:true,cover:0,bpm:150,off:0,pad:{},diff:1,rand:0,flare:true,song:0,cal:0,vis:0,auto:false,bomb:true,bc:'Cyan',pc:'Yellow',cc:'White',keys:['ShiftLeft','KeyZ','KeyS','KeyX','KeyD','KeyC','KeyF','KeyV']};
+let S={scratch:true,ui:true,ksnd:true,cover:0,bpm:150,off:0,pad:{},diff:1,rand:0,flare:true,song:0,cal:0,vis:0,auto:false,bomb:true,bc:'Cyan',pc:'Yellow',cc:'White',aoff:null,keys:['ShiftLeft','KeyZ','KeyS','KeyX','KeyD','KeyC','KeyF','KeyV']};
 try{Object.assign(S,JSON.parse(localStorage.getItem('t7')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('t7',JSON.stringify(S))}catch(e){}};
 let trackBuf=null,trackName='',src=null,OFF=0,bgImg='';try{bgImg=localStorage.getItem('t7bg')||''}catch(e){}
@@ -90,6 +91,7 @@ const NOTE_COL=l=>l===0?'#ff3b5c':isBlack(l)?'#4aa8ff':'#f2f4ff';
 const COLS={Cyan:'#33e6ff',Pink:'#ff5fb8',Orange:'#ff9a2a',Green:'#5dff7a',Yellow:'#ffe14a',White:'#e8ebff',Blue:'#4aa8ff',Purple:'#c58cff'};
 const rgba=(h,a)=>{const n=parseInt(h.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`};
 const lt=(h,a)=>{const n=parseInt(h.slice(1),16);return`rgb(${[16,8,0].map(s=>Math.round((n>>s&255)*(1-a)+255*a)).join(',')})`};
+const AO=()=>(S.aoff==null?Math.round((ac&&ac.outputLatency||0)*1000):S.aoff)/1000;
 const csel=k=>`<select data-c="${k}">${Object.keys(COLS).map(n=>`<option${S[k]===n?' selected':''}>${n}</option>`).join('')}</select>`;
 const DEFKEYS=['ShiftLeft','KeyZ','KeyS','KeyX','KeyD','KeyC','KeyF','KeyV'];
 let KEYMAP={},kbind=null;
@@ -176,6 +178,28 @@ function chr(x,y,s,h,coat,pants,win){
   `<ellipse cx='-11' cy='-346' rx='4' ry='6' fill='#1c2340'/><ellipse cx='11' cy='-346' rx='4' ry='6' fill='#1c2340'/><path d='M-18-358Q-11-362-4-358M4-358Q11-362 18-358' stroke='#3a2a2a' stroke-width='2' fill='none'/>${mouth}</g>`;
 }
 const chars=win=>chr(230,722,.95,'#4a2f8a','#2a8cff','#243a6e',win)+chr(1050,722,.95,'#c9702a','#ffffff','#3b4a7a',win);
+// artwork: results images per grade (uploaded in the menu, or files in images/) and layered parallax title art from images/
+const rbg={};['fail','low','a','aa','aaa'].forEach(k=>{try{const v=localStorage.getItem('t7bg_'+k);if(v)rbg[k]=v}catch(e){}});
+const REPO={},tpl=[],reduceMo=matchMedia('(prefers-reduced-motion:reduce)');let parX=0,parY=0,parTX=0,parTY=0,lastMove=0;
+const shrink=f=>new Promise((ok,no)=>{const i=new Image(),u=URL.createObjectURL(f);i.onload=()=>{const s=Math.min(1,1920/i.width),c=document.createElement('canvas');c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.85))};i.onerror=no;i.src=u});
+const findImg=n=>new Promise(ok=>{const ex=['jpg','png','webp'];let i=0;const t=()=>{if(i>=ex.length)return ok(null);const u=`images/${n}.${ex[i++]}`,m=new Image();m.onload=()=>ok(u);m.onerror=t;m.src=u};t()});
+function resBg(clear,gr){const t=!clear?'fail':gr==='AAA'?'aaa':gr==='AA'?'aa':gr==='A'?'a':'low';return rbg[t]||REPO[t]||''}
+async function loadArt(){
+  ['fail','low','a','aa','aaa'].forEach(async k=>{const u=await findImg('results-'+k);if(u)REPO[k]=u});
+  const t=$('ti');
+  for(const [n,d] of [['title-bg',6],['title-mid',14],['title-chars',26],['title-fg',44]]){
+    const u=await findImg(n);if(!u)continue;
+    const el=document.createElement('div');el.className='pl';el.style.backgroundImage=`url("${u}")`;t.insertBefore(el,t.querySelector('h1'));tpl.push({el,d});
+    if(n==='title-bg')t.classList.add('art');
+  }
+}
+addEventListener('pointermove',e=>{parTX=e.clientX/innerWidth-.5;parTY=e.clientY/innerHeight-.5;lastMove=performance.now()});
+function parTick(){
+  if(state!=='title'||!tpl.length||reduceMo.matches)return;
+  const n=performance.now();if(n-lastMove>3000){parTX=Math.sin(n/3500)*.3;parTY=Math.cos(n/4200)*.15}
+  parX+=(parTX-parX)*.06;parY+=(parTY-parY)*.06;
+  tpl.forEach(l=>l.el.style.transform=`translate(${-parX*l.d*2}px,${-parY*l.d*1.2}px)`);
+}
 const bgc={};
 function defBg(win){
   if(bgc[win])return bgc[win];
@@ -489,7 +513,7 @@ function start(){
   counts=[0,0,0,0,0];adj=[];bombs=[];fast=0;slow=0;combo=0;maxCombo=0;gauge=20;judge=null;evi=0;
   t0=ac.currentTime+2.2;state='play';ov.style.display='none';C.focus();window.focus();
   try{src&&src.stop()}catch(e){}src=null;
-  if(useTrack){src=ac.createBufferSource();src.buffer=trackBuf;src.connect(master);src.start(t0)}
+  if(useTrack){src=ac.createBufferSource();src.buffer=trackBuf;src.connect(master);src.start(Math.max(ac.currentTime,t0-AO()))}
 }
 function menu(){
   try{src&&src.stop()}catch(e){}
@@ -500,7 +524,7 @@ function menu(){
   <div class="set">Keys<span id="kn">${keyText()}</span><span><button id="kb">Rebind</button> <button id="kr">Reset</button></span></div>
   <label class="set">Difficulty<small style="font-size:13px;color:var(--dim)">also picks BMS chart</small><select id="df">${DIFFS.map((d,i)=>`<option value="${i}"${S.diff===i?' selected':''}>${d.n}</option>`).join('')}</select></label>
   <label class="set">Random<select id="rn">${RANDS.map((d,i)=>`<option value="${i}"${S.rand===i?' selected':''}>${d}</option>`).join('')}</select></label>
-  <div class="set">Input offset<span><input type="number" id="cal" value="${S.cal}" step="1"> ms <button id="cb">Calibrate</button></span></div><div class="set">Visual offset<span><input type="number" id="vis" value="${S.vis}" step="1"> ms <button id="vb">Calibrate</button></span></div>${chk('scratch','Turntable lane')}${chk('ui','Lane graphics')}${chk('flare','Lane flare')}${chk('auto','Auto-adjust timing')}${chk('bomb','Note explosions')}<label class="set">Explosion colour${csel('bc')}</label><label class="set">Perfect text colour${csel('pc')}</label><label class="set">Combo text colour${csel('cc')}</label>${chk('ksnd','Key sounds')}
+  <div class="set">Input offset<span><input type="number" id="cal" value="${S.cal}" step="1"> ms <button id="cb">Calibrate</button></span></div><div class="set">Visual offset<span><input type="number" id="vis" value="${S.vis}" step="1"> ms <button id="vb">Calibrate</button></span></div><div class="set">Audio sync<span><input type="number" id="ao" value="${S.aoff==null?'':S.aoff}" placeholder="auto" step="1"> ms</span></div>${chk('scratch','Turntable lane')}${chk('ui','Lane graphics')}${chk('flare','Lane flare')}${chk('auto','Auto-adjust timing')}${chk('bomb','Note explosions')}<label class="set">Explosion colour${csel('bc')}</label><label class="set">Perfect text colour${csel('pc')}</label><label class="set">Combo text colour${csel('cc')}</label>${chk('ksnd','Key sounds')}
   <label class="set">Lane cover<span><input type="range" id="cv" min="0" max="80" step="5" value="${S.cover}"> <b id="cvn">${S.cover}%</b></span></label>
   <div id="sl">${SONGS.map((s,i)=>`<div class="sg${S.song===i?' on':''}" data-i="${i}"><b>${s.t}</b><span>${s.by} · ${s.bpm} BPM · ${Math.round(s.bars*240/s.bpm)}s</span></div>`).join('')}<div class="sg${S.song===SONGS.length?' on':''}" data-i="${SONGS.length}"><b>Your own file</b><span id="tn">${trackName||'Choose a file below'}</span></div><div class="sg${S.song===SONGS.length+1?' on':''}" data-i="${SONGS.length+1}"><b>BMS chart</b><span id="bn">${bmsName||'Choose a folder below'}</span></div><div class="sg${S.song===SONGS.length+2?' on':''}" data-i="${SONGS.length+2}"><b>MIDI piano piece</b><span id="mi">${midiName||'Choose a .mid file below'}</span></div></div>
   <div class="set">Your music<input type="file" id="mf" accept="audio/*"></div>
@@ -509,7 +533,7 @@ function menu(){
   <div id="lib" style="display:none"><div class="set">Library<input type="search" id="ls" placeholder="Search songs"><span id="lc"></span></div><div id="ll"></div></div>
   <label class="set" id="bcr" style="display:none">Chart<select id="bc"></select></label>
   <label class="set">BPM, first beat (s)<span><input type="number" id="bpm" value="${S.bpm}" min="40" max="300" step="0.01"> <input type="number" id="off" value="${S.off}" min="0" step="0.01"></span></label>
-  <div class="set">Results background<span><input type="file" id="bg" accept="image/*"> <button id="bgc">Clear</button></span></div>
+  <div class="set">Results image<span><select id="rt"><option value="fail">Fail</option><option value="low">Pass below A</option><option value="a">Pass A</option><option value="aa">Pass AA</option><option value="aaa">Pass AAA</option></select> <input type="file" id="bg" accept="image/*"> <button id="bgc">Reset</button></span></div>
   <div class="set">Controller<span id="pn">${padStatus()}</span><button id="bind">Bind</button></div>
   <button id="go">Start</button>`;
   card.querySelectorAll('[data-k]').forEach(i=>i.onchange=()=>{S[i.dataset.k]=i.checked;save()});
@@ -524,8 +548,8 @@ function menu(){
   $('mf').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('tn').textContent='Decoding…';
     try{audioInit();trackBuf=await ac.decodeAudioData(await f.arrayBuffer());trackName=f.name}catch(x){trackBuf=null;trackName=''}
     $('tn').textContent=trackBuf?trackName:'Could not read that file';if(trackBuf){S.song=SONGS.length;save();hl()}};
-  $('bg').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{bgImg=r.result;try{localStorage.setItem('t7bg',bgImg)}catch(x){}};r.readAsDataURL(f)};
-  $('bgc').onclick=()=>{bgImg='';try{localStorage.removeItem('t7bg')}catch(x){}};
+  $('bg').onchange=async e=>{const f=e.target.files[0];if(!f)return;const k=$('rt').value;try{const u=await shrink(f);rbg[k]=u;localStorage.setItem('t7bg_'+k,u)}catch(x){}e.target.value=''};
+  $('bgc').onclick=()=>{const k=$('rt').value;delete rbg[k];try{localStorage.removeItem('t7bg_'+k)}catch(x){}};
   $('bind').onclick=()=>{if(binding){binding=null;setBindMsg();return}
     if(!getPad()){$('pn').textContent='Press a controller button, then Bind again';return}
     binding={s:0,m:[],wait:1};setBindMsg()};
@@ -533,6 +557,7 @@ function menu(){
   $('rn').onchange=()=>{S.rand=+$('rn').value;save()};
   $('cal').onchange=()=>{S.cal=+$('cal').value||0;save()};$('cb').onclick=calStart;
   $('vis').onchange=()=>{S.vis=+$('vis').value||0;save()};$('vb').onclick=()=>calStart(1);
+  $('ao').onchange=()=>{S.aoff=$('ao').value===''?null:+$('ao').value;save()};
   card.querySelectorAll('[data-c]').forEach(s=>s.onchange=()=>{S[s.dataset.c]=s.value;if(s.dataset.c==='pc')JCOL[0]=COLS[S.pc];save()});
   $('kb').onclick=()=>{kbind=kbind?null:{m:[]};kbMsg()};
   $('kr').onclick=()=>{S.keys=[...DEFKEYS];save();mapKeys();kbind=null;kbMsg()};
@@ -551,7 +576,7 @@ function result(){
   try{src&&src.stop()}catch(e){}
   ov.style.display='flex';card.className='dk';card.style.background='';
   if(bms&&bms.bus)bms.bus.disconnect();master.gain.cancelScheduledValues(0);master.gain.value=.55;crowd(clear);
-  ov.style.backgroundImage=bgImg?`linear-gradient(rgba(10,30,70,.25),rgba(10,30,70,.25)),url(${bgImg})`:`url("${defBg(clear)}")`;ov.style.backgroundSize='cover';ov.style.backgroundPosition='center';
+  const bi=resBg(clear,gr);ov.style.backgroundImage=bi?`linear-gradient(rgba(10,30,70,.2),rgba(10,30,70,.2)),url("${bi}")`:`url("${defBg(clear)}")`;ov.style.backgroundSize='cover';ov.style.backgroundPosition='center';
   card.innerHTML=`<div class="grade">${gr}</div><p style="color:${clear?'#7dffb0':'#ff5a6e'};font-size:26px;font-weight:700">${clear?'Clear':'Failed'} · Gauge ${Math.round(gauge)}%</p>${adjMsg?`<p>${adjMsg}</p>`:''}
   <div class="row"><span>EX score</span><b>${ex}</b></div>
   ${NAMES.map((n,i)=>`<div class="row"><span style="color:${JCOL[i]}">${n}</span><b>${counts[i]}</b></div>`).join('')}
@@ -607,9 +632,9 @@ const up=e=>{if(pending.has(e.pointerId)){release(pending.get(e.pointerId));pend
 C.addEventListener('pointerup',up);C.addEventListener('pointercancel',up);
 
 function update(now){
-  while(bgmI<bgm.length&&t0+bgm[bgmI].t<ac.currentTime+.4){bplay(bgm[bgmI].w,Math.max(t0+bgm[bgmI].t,ac.currentTime));bgmI++}
-  while(evi<ev.length&&t0+ev[evi].t<ac.currentTime+.25){
-    const t=Math.max(t0+ev[evi].t,ac.currentTime);play(ev[evi],t);evi++;
+  while(bgmI<bgm.length&&t0+bgm[bgmI].t-AO()<ac.currentTime+.4){bplay(bgm[bgmI].w,Math.max(t0+bgm[bgmI].t-AO(),ac.currentTime));bgmI++}
+  while(evi<ev.length&&t0+ev[evi].t-AO()<ac.currentTime+.25){
+    const t=Math.max(t0+ev[evi].t-AO(),ac.currentTime);play(ev[evi],t);evi++;
   }
   for(const n of notes){
     if(n.t-now>.3)break;
@@ -705,13 +730,13 @@ function draw(now){
 }
 
 function frame(){
-  pollPad();if(musOn)musTick();
+  pollPad();if(musOn)musTick();parTick();
   if(state==='play'){const now=ac.currentTime-t0;update(now);if(state==='play')draw(now+S.vis/1000)}
   else if(state==='menu'){X.fillStyle='#07080f';X.fillRect(0,0,W,H)}
   else if(state==='calv')drawCalV();
   requestAnimationFrame(frame);
 }
-hs=S.hs||2;JCOL[0]=COLS[S.pc]||JCOL[0];layout();title();$('st').onclick=toMenu;frame();loadOnline();
+hs=S.hs||2;JCOL[0]=COLS[S.pc]||JCOL[0];layout();title();$('st').onclick=toMenu;frame();loadOnline();loadArt();
 </script>
 </body>
 </html>
