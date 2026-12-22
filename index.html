@@ -32,8 +32,8 @@ kbd{background:#dff0ff;color:#163a66;border:1px solid #9cc7f0}
 .set,.row{border-bottom-color:#b8d9f5}.sg{border-color:#b8d9f5;background:#fff}.sg.on{border-color:#ff8a1f;background:#fff4e6}.sg span{color:#4b6f9c}
 button{background:#ff8a1f;border-radius:8px}.set button{background:#2a8cff}
 #ti{position:absolute;inset:0;z-index:5;display:none;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(#1f7fff,#6cc0ff 45%,#cdeeff 85%,#fff);overflow:hidden}
-#ti h1{position:relative;margin:0 0 28px;font-size:clamp(44px,11vw,96px);color:#fff;text-shadow:3px 3px 0 #ff8a1f,6px 6px 0 #1f5fc0;letter-spacing:2px;text-align:center}
-#ti button{position:relative;border:4px solid #fff;font-size:34px;padding:10px 56px;border-radius:40px;animation:pl 1.3s ease-in-out infinite}
+#ti h1{position:relative;margin:0 0 28px;font-size:clamp(64px,17vw,160px);color:#e9fdff;-webkit-text-stroke:3px #6c43ff;paint-order:stroke fill;text-shadow:0 0 10px #33e6ff,0 0 28px #33e6ff,4px 4px 0 #3a1fa8;letter-spacing:6px;text-align:center}
+#ti button{position:relative;border:4px solid #33e6ff;color:#d9fbff;background:linear-gradient(#3a2494,#141a4a);box-shadow:0 0 16px #33e6ff,inset 0 0 14px rgba(51,230,255,.35);text-shadow:0 0 8px #33e6ff;font-size:34px;padding:10px 56px;border-radius:40px;animation:pl 1.3s ease-in-out infinite}
 .cl{position:absolute;left:0;width:120px;height:40px;border-radius:40px;background:#fff;opacity:.9;box-shadow:40px -20px 0 10px #fff,80px 0 0 0 #fff,-30px 6px 0 -6px #fff;animation:dr linear infinite}
 @keyframes dr{from{transform:translateX(-320px) scale(var(--s))}to{transform:translateX(110vw) scale(var(--s))}}
 @keyframes pl{50%{transform:scale(1.07)}}
@@ -45,7 +45,7 @@ button{background:#ff8a1f;border-radius:8px}.set button{background:#2a8cff}
 <div id="wrap">
 <canvas id="c" width="600" height="720" tabindex="0"></canvas>
 <div id="ov"><div id="card"></div></div>
-<div id="ti"><h1>PROJECT 7 KEY</h1><button id="st">Start</button></div>
+<div id="ti"><h1>PR:7K</h1><button id="st">Start</button></div>
 </div>
 <script>
 const C=document.getElementById('c'),X=C.getContext('2d'),ov=document.getElementById('ov'),card=document.getElementById('card');
@@ -182,7 +182,7 @@ const chars=win=>chr(230,722,.95,'#4a2f8a','#2a8cff','#243a6e',win)+chr(1050,722
 const rbg={};['fail','low','a','aa','aaa'].forEach(k=>{try{const v=localStorage.getItem('t7bg_'+k);if(v)rbg[k]=v}catch(e){}});
 const REPO={},tpl=[],reduceMo=matchMedia('(prefers-reduced-motion:reduce)');let parX=0,parY=0,parTX=0,parTY=0,lastMove=0;
 const shrink=f=>new Promise((ok,no)=>{const i=new Image(),u=URL.createObjectURL(f);i.onload=()=>{const s=Math.min(1,1920/i.width),c=document.createElement('canvas');c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.85))};i.onerror=no;i.src=u});
-const findImg=n=>new Promise(ok=>{const ex=['jpg','png','webp'];let i=0;const t=()=>{if(i>=ex.length)return ok(null);const u=`images/${n}.${ex[i++]}`,m=new Image();m.onload=()=>ok(u);m.onerror=t;m.src=u};t()});
+const findImg=n=>new Promise(ok=>{const ex=['jpg','jpeg','png','webp'];let i=0;const t=()=>{if(i>=ex.length)return ok(null);const u=`images/${n}.${ex[i++]}`,m=new Image();m.onload=()=>ok(u);m.onerror=t;m.src=u};t()});
 function resBg(clear,gr){const t=!clear?'fail':gr==='AAA'?'aaa':gr==='AA'?'aa':gr==='A'?'a':'low';return rbg[t]||REPO[t]||''}
 async function loadArt(){
   ['fail','low','a','aa','aaa'].forEach(async k=>{const u=await findImg('results-'+k);if(u)REPO[k]=u});
