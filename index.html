@@ -76,7 +76,8 @@ button{background:#ff8a1f;border-radius:8px}.set button{background:#2a8cff}
 const C=document.getElementById('c'),X=C.getContext('2d'),ov=document.getElementById('ov'),card=document.getElementById('card');
 const W=600,H=720,HIT=600;let BPM=164,BEAT=60/BPM,STEP=BEAT/4,BARS=32;
 const $=id=>document.getElementById(id);
-let S={scratch:true,ui:true,ksnd:true,cover:0,bpm:150,off:0,pad:{},diff:1,rand:0,flare:true,song:0,cal:0,vis:0,auto:false,bomb:true,bc:'Cyan',pc:'Yellow',cc:'White',aoff:null,mute:false,rrand:false,keys:['ShiftLeft','KeyZ','KeyS','KeyX','KeyD','KeyC','KeyF','KeyV']};
+const DEFS={scratch:false,ui:false,flare:true,auto:false,bomb:true,rrand:false,bc:'Cyan',pc:'Yellow',cc:'White',ksnd:true,ks:'full',cover:0};
+let S={scratch:false,ui:false,ks:'full',ksnd:true,cover:0,bpm:150,off:0,pad:{},diff:1,rand:0,flare:true,song:0,cal:0,vis:0,auto:false,bomb:true,bc:'Cyan',pc:'Yellow',cc:'White',aoff:null,mute:false,rrand:false,keys:['ShiftLeft','KeyZ','KeyS','KeyX','KeyD','KeyC','KeyF','KeyV']};
 try{Object.assign(S,JSON.parse(localStorage.getItem('t7')||'{}'))}catch(e){}
 if(S.sv!==2){S.song=0;S.sv=2;try{localStorage.setItem('t7',JSON.stringify(S))}catch(e){}}
 const save=()=>{try{localStorage.setItem('t7',JSON.stringify(S))}catch(e){}};
@@ -632,7 +633,7 @@ function calStart(v){
 function calShow(done){
   const d=cal.d,m=d.length?Math.round([...d].sort((a,b)=>a-b)[d.length>>1]*1000):0;
   card.innerHTML=`<h1>${cal.v?'Visual':'Audio'} calibration</h1><p>${done?'Done.':'Press any of your lane keys (or controller buttons) exactly on each beep.'}</p><p style="font-size:40px;margin:14px 0"><b>${d.length?(m>0?'+':'')+m+' ms':'\u2013'}</b></p><p>${d.length} taps${d.length?(m<-5?' \u00b7 you tend to hit early':m>5?' \u00b7 you tend to hit late':' \u00b7 well timed'):''}</p>${done&&d.length?'<button id="ca">Apply</button> <button id="cr">Retry</button> ':''}<button id="cx" style="background:#2a8cff">Cancel</button>`;
-  $('cx').onclick=menu;if($('ca'))$('ca').onclick=()=>{if(cal.v)S.vis=m-S.cal;else S.cal=m;save();menu()};if($('cr'))$('cr').onclick=()=>calStart(cal.v?1:0);
+  $('cx').onclick=()=>menuAdv();if($('ca'))$('ca').onclick=()=>{if(cal.v)S.vis=m-S.cal;else S.cal=m;save();menuAdv()};if($('cr'))$('cr').onclick=()=>calStart(cal.v?1:0);
 }
 function calFinish(){state='cal';ov.style.display='flex';calShow(true)}
 function drawCalV(){
@@ -914,32 +915,43 @@ function menuBase(){
   try{src&&src.stop()}catch(e){}
   if(calBus)calBus.disconnect();if(bms&&bms.bus)bms.bus.disconnect();state='menu';ov.style.display='flex';ov.style.backgroundImage='';card.style.background='';card.className='';card.style.width='';const tt=$('ti');tt.style.display='flex';tt.classList.add('m');$('mu').style.display='block';musicStart();
 }
+const mkChk=(k,t)=>`<label class="set">${t}<input type="checkbox" data-k="${k}"${S[k]?' checked':''}></label>`;
 function menu(){
   menuBase();
-  const chk=(k,t)=>`<label class="set">${t}<input type="checkbox" data-k="${k}"${S[k]?' checked':''}></label>`;
-  card.innerHTML=`<h1>PR:7K</h1><h2 class="sub">OPTIONS</h2>
+  card.innerHTML=`<h1>PR:7K</h1><h2 class="sub">SETTINGS</h2>
   <p>Hi-speed <kbd>↑</kbd> <kbd>↓</kbd> · Lane cover <kbd>←</kbd> <kbd>→</kbd> · Quit <kbd>Esc</kbd></p>
   <div class="set">Keys<span id="kn">${keyText()}</span><span><button id="kb">Rebind</button> <button id="kr">Reset</button></span></div>
-  <div class="set">Input offset<span><input type="number" id="cal" value="${S.cal}" step="1"> ms <button id="cb">Calibrate</button></span></div><div class="set">Visual offset<span><input type="number" id="vis" value="${S.vis}" step="1"> ms <button id="vb">Calibrate</button></span></div><div class="set">Audio sync<span><input type="number" id="ao" value="${S.aoff==null?'':S.aoff}" placeholder="auto" step="1"> ms</span></div>${chk('scratch','Turntable lane')}${chk('ui','Lane graphics')}${chk('flare','Lane flare')}${chk('auto','Auto-adjust timing')}${chk('bomb','Note explosions')}${chk('rrand','Randomise results image')}<label class="set">Explosion colour${csel('bc')}</label><label class="set">Perfect text colour${csel('pc')}</label><label class="set">Combo text colour${csel('cc')}</label>${chk('ksnd','Key sounds')}<label class="set">Real keysounds<small style="font-size:13px;color:var(--dim)">built-in tracks</small><select id="ks"><option value="full"${(S.ks||'full')==='full'?' selected':''}>Full</option><option value="melody"${S.ks==='melody'?' selected':''}>Melody only</option><option value="off"${S.ks==='off'?' selected':''}>Off</option></select></label>
+  ${mkChk('scratch','Turntable lane')}${mkChk('ui','Lane graphics')}${mkChk('flare','Lane flare')}
   <label class="set">Lane cover<span><input type="range" id="cv" min="0" max="80" step="5" value="${S.cover}"> <b id="cvn">${S.cover}%</b></span></label>
-  <div class="set">Results image<span><select id="rt"><option value="fail">Fail</option><option value="low">Pass below A</option><option value="a">Pass A</option><option value="aa">Pass AA</option><option value="aaa">Pass AAA</option></select> <input type="file" id="bg" accept="image/*"> <button id="bgc">Reset</button></span></div>
   <div class="set">Controller<span id="pn">${padStatus()}</span><button id="bind">Bind</button></div>
-  <button id="ss">Select music &#9654;</button> <button id="tt">&#9664; Title</button>`;
+  <button id="ss">Select music &#9654;</button> <button id="avb">Advanced settings</button> <button id="tt">&#9664; Title</button>`;
   card.querySelectorAll('[data-k]').forEach(i=>i.onchange=()=>{S[i.dataset.k]=i.checked;save()});
   $('cv').oninput=()=>{S.cover=+$('cv').value;$('cvn').textContent=S.cover+'%';save()};
-  $('bg').onchange=async e=>{const f=e.target.files[0];if(!f)return;const k=$('rt').value;try{const u=await shrink(f);rbg[k]=u;localStorage.setItem('t7bg_'+k,u)}catch(x){}e.target.value=''};
-  $('bgc').onclick=()=>{const k=$('rt').value;delete rbg[k];try{localStorage.removeItem('t7bg_'+k)}catch(x){}};
   $('bind').onclick=()=>{if(binding){binding=null;setBindMsg();return}
     if(!getPad()){$('pn').textContent='Press a controller button, then Bind again';return}
     binding={s:0,m:[],wait:1};setBindMsg()};
+  $('kb').onclick=()=>{kbind=kbind?null:{m:[]};kbMsg()};
+  $('kr').onclick=()=>{S.keys=[...DEFKEYS];save();mapKeys();kbind=null;kbMsg()};
+  $('ss').onclick=songSelect;$('avb').onclick=menuAdv;$('tt').onclick=title;$('ss').focus();
+}
+function menuAdv(){
+  menuBase();
+  card.innerHTML=`<h1>PR:7K</h1><h2 class="sub" id="advs">ADVANCED SETTINGS</h2>
+  <div class="set">Input offset<span><input type="number" id="cal" value="${S.cal}" step="1"> ms <button id="cb">Calibrate</button></span></div><div class="set">Visual offset<span><input type="number" id="vis" value="${S.vis}" step="1"> ms <button id="vb">Calibrate</button></span></div><div class="set">Audio sync<span><input type="number" id="ao" value="${S.aoff==null?'':S.aoff}" placeholder="auto" step="1"> ms</span></div>${mkChk('auto','Auto-adjust timing')}${mkChk('bomb','Note explosions')}<label class="set">Explosion colour${csel('bc')}</label><label class="set">Perfect text colour${csel('pc')}</label><label class="set">Combo text colour${csel('cc')}</label>${mkChk('ksnd','Key sounds')}<label class="set">Real keysounds<small style="font-size:13px;color:var(--dim)">built-in tracks</small><select id="ks"><option value="full"${(S.ks||'full')==='full'?' selected':''}>Full</option><option value="melody"${S.ks==='melody'?' selected':''}>Melody only</option><option value="off"${S.ks==='off'?' selected':''}>Off</option></select></label>
+  ${mkChk('rrand','Randomise results image')}
+  <div class="set">Results image<span><select id="rt"><option value="fail">Fail</option><option value="low">Pass below A</option><option value="a">Pass A</option><option value="aa">Pass AA</option><option value="aaa">Pass AAA</option></select> <input type="file" id="bg" accept="image/*"> <button id="bgc">Reset</button></span></div>
+  <div class="set">Default settings<button id="rd">Restore defaults</button></div>
+  <button id="abk">&#9664; Settings</button>`;
+  card.querySelectorAll('[data-k]').forEach(i=>i.onchange=()=>{S[i.dataset.k]=i.checked;save()});
+  $('bg').onchange=async e=>{const f=e.target.files[0];if(!f)return;const k=$('rt').value;try{const u=await shrink(f);rbg[k]=u;localStorage.setItem('t7bg_'+k,u)}catch(x){}e.target.value=''};
+  $('bgc').onclick=()=>{const k=$('rt').value;delete rbg[k];try{localStorage.removeItem('t7bg_'+k)}catch(x){}};
   $('ks').onchange=()=>{S.ks=$('ks').value;save()};
   $('cal').onchange=()=>{S.cal=+$('cal').value||0;save()};$('cb').onclick=calStart;
   $('vis').onchange=()=>{S.vis=+$('vis').value||0;save()};$('vb').onclick=()=>calStart(1);
   $('ao').onchange=()=>{S.aoff=$('ao').value===''?null:+$('ao').value;save()};
   card.querySelectorAll('[data-c]').forEach(s=>s.onchange=()=>{S[s.dataset.c]=s.value;if(s.dataset.c==='pc')JCOL[0]=COLS[S.pc];save()});
-  $('kb').onclick=()=>{kbind=kbind?null:{m:[]};kbMsg()};
-  $('kr').onclick=()=>{S.keys=[...DEFKEYS];save();mapKeys();kbind=null;kbMsg()};
-  $('ss').onclick=songSelect;$('tt').onclick=title;$('ss').focus();
+  $('rd').onclick=()=>{Object.assign(S,DEFS);JCOL[0]=COLS[S.pc];save();menuAdv()};
+  $('abk').onclick=()=>menu();$('abk').focus();
 }
 const fmtT=s=>Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0');
 function carItem(i){
@@ -987,7 +999,7 @@ function songSelect(){
     $('tn').textContent=trackBuf?trackName:'Could not read that file';if(trackBuf){S.song=SONGS.length;save();hl()}};
   $('df').onchange=()=>{S.diff=+$('df').value;save();if(bmsCharts.length>1&&S.song===SONGS.length+1)matchChart()};
   $('rn').onchange=()=>{S.rand=+$('rn').value;save()};
-  $('go').onclick=tryStart;$('bk').onclick=menu;$('go').focus();
+  $('go').onclick=tryStart;$('bk').onclick=()=>menu();$('go').focus();
 }
 function result(){
   state='result';const ex=counts[0]*2+counts[1],max=notes.length*2,r=ex/max;
@@ -1043,13 +1055,14 @@ addEventListener('keydown',e=>{
     kbMsg();return;
   }
   if(binding&&e.code==='Escape'){if(binding.s>=7){S.pad={k:binding.m};save()}binding=null;setBindMsg();return}
-  if(e.code==='Escape'&&(state==='play'||state==='cal'||state==='calv')){state==='play'?songSelect():menu();return}
+  if(e.code==='Escape'&&(state==='play'||state==='cal'||state==='calv')){state==='play'?songSelect():menuAdv();return}
   if(state==='menu'&&!/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)){
     if($('car')){
       if(e.code==='ArrowLeft'||e.code==='ArrowRight'){e.preventDefault();carGo(e.code==='ArrowRight'?1:-1);return}
       if(e.code==='Escape'){menu();return}
       if(e.code==='Enter'&&e.target.tagName!=='BUTTON'&&e.target.tagName!=='SUMMARY'){e.preventDefault();tryStart();return}
     }else if($('ss')&&e.code==='Escape'){title();return}
+    else if($('advs')&&e.code==='Escape'){menu();return}
   }
   if(e.code in KEYMAP){if(!e.repeat)press(KEYMAP[e.code]);e.preventDefault()}
   else if(e.code==='ArrowUp'||e.code==='ArrowDown'){hs=Math.max(.5,Math.min(4,hs+(e.code==='ArrowUp'?.25:-.25)));S.hs=hs;save();e.preventDefault()}
@@ -1158,6 +1171,9 @@ function draw(now){
       X.restore();
     }
   }
+  {const eT=Math.max(notes.length?notes[notes.length-1].t:0,bgm.length?bgm[bgm.length-1].t:0)+1.2,pr=Math.max(0,Math.min(1,now/eT)),bh=28;
+    X.fillStyle='rgba(120,170,230,.28)';X.fillRect(8,0,3,HIT);
+    X.save();X.shadowColor='#ff9a2e';X.shadowBlur=8;X.fillStyle='#ff9a2e';X.fillRect(4,pr*(HIT-bh),11,bh);X.restore()}
   if(combo>1){X.textAlign='center';X.fillStyle=COLS[S.cc]||'#e8ebff';X.font='700 28px "Arial Narrow",Arial';X.fillText(combo+' COMBO',(LX[1]+LX[7]+LW[7])/2,495)}
   if(endAt){X.fillStyle=`rgba(190,230,255,${Math.min(1,(performance.now()-endAt)/1800)})`;X.fillRect(0,0,W,H)}
 }
