@@ -160,7 +160,9 @@ const SONGS=[
  {t:'Sugar Prism 160',g:'Hyperpop',by:'Original \u00b7 Hyperpop',bpm:160,bars:80,data:'sugar'},
  {t:'Orbital Beacon 170',g:'Happy hardcore',by:'Original \u00b7 Happy hardcore',bpm:170,bars:80,data:'orbital'},
  {t:'Sodium Rain 174',g:'Dark drum & bass',by:'Original \u00b7 Dark drum & bass',bpm:174,bars:80,data:'dnb'},
- {t:'Fairy Light Notes 92',g:'Lo-fi pop',by:'Original \u00b7 Lo-fi pop',bpm:92,bars:80,data:'lofi'}
+ {t:'Fairy Light Notes 92',g:'Lo-fi pop',by:'Original \u00b7 Lo-fi pop',bpm:92,bars:80,data:'lofi'},
+ {t:'Ribbon Starlight 172',g:'Anime hyperpop',by:'Original',bpm:172,bars:80,data:'anime'},
+ {t:'Mycelium Pulse 144',g:'Psytrance',by:'Original',bpm:144,bars:80,data:'psy'}
 ];
 // Chrome Sector 09: data-driven track (instrument events on a 16th grid). Audio and chart are both built from the same events.
 function chromeData(){
@@ -376,6 +378,88 @@ function lofiData(){
   }
   return{K,SN,HC,HO,B,ST,LD,AR,b8:0,soft:1};
 }
+// Ribbon Starlight 172: anime hyperpop track data (scale runs, soft bell voices; max 4 simultaneous hits per step)
+function animeData(){
+  const K=[],SN=[],HC=[],HO=[],B=[],ST=[],LD=[],AR=[],cnt=new Int8Array(80*16);
+  const CH=[{bass:46,chord:[70,74,77,82]},{bass:41,chord:[65,69,72,77]},{bass:43,chord:[67,70,74,79]},{bass:39,chord:[63,67,70,75]}];
+  const HK=[[0,0,70,2],[0,2,72,2],[0,4,74,2],[0,6,75,2],[0,8,77,5],[1,0,72,2],[1,2,77,2],[1,4,79,2],[1,6,81,2],[1,8,84,5],[2,0,67,2],[2,2,70,2],[2,4,74,2],[2,6,77,2],[2,8,79,2],[2,10,82,4],[3,0,82,2],[3,2,79,2],[3,4,77,2],[3,6,75,2],[3,8,79,1],[3,9,77,1],[3,10,75,1],[3,11,74,1],[3,12,75,4]];
+  const VR=[[0,0,70,2],[0,2,72,2],[0,4,74,2],[0,6,77,6],[1,0,84,2],[1,2,82,2],[1,4,81,2],[1,6,79,2],[1,8,77,5],[2,0,67,2],[2,2,70,2],[2,4,74,2],[2,6,72,2],[2,8,74,5],[3,0,75,2],[3,2,77,2],[3,4,79,2],[3,6,82,2],[3,8,84,1],[3,9,82,1],[3,10,79,1],[3,11,77,1],[3,12,75,4]];
+  const BR=[[0,0,70,2],[0,2,74,2],[0,4,77,2],[0,6,79,2],[0,8,82,2],[0,10,86,5],[1,0,84,2],[1,2,81,2],[1,4,79,2],[1,6,77,2],[1,8,74,2],[1,10,72,5],[2,0,79,2],[2,2,75,2],[2,4,74,2],[2,6,72,2],[2,8,70,6],[3,0,75,2],[3,2,77,2],[3,4,79,2],[3,6,82,2],[3,8,86,1],[3,9,84,1],[3,10,82,1],[3,11,79,1],[3,12,75,4]];
+  const cb=m=>Math.max(28,Math.min(52,m)),ch_=m=>Math.max(60,Math.min(96,m)),ok=s=>cnt[s]<4,mk=s=>{cnt[s]++};
+  const put=(arr,s,o)=>{if(ok(s)){o.step=s;arr.push(o);mk(s)}};
+  let le=-1;const ls=new Set();
+  const addLead=(s,m,v,d)=>{if(s<le||!ok(s))return;LD.push({step:s,m:ch_(m),v,d});le=s+d;mk(s);for(let q=s;q<s+d;q++)ls.add(q)};
+  for(let bar=0;bar<80;bar++){
+    const base=bar*16,ch=CH[bar%4],bp=bar%4;
+    const intro=bar<8,verse=bar>=8&&bar<24,pre=bar>=24&&bar<32,chor=bar>=32&&bar<48,brg=bar>=48&&bar<56,fb=bar>=56&&bar<64,fc=bar>=64&&bar<76,outro=bar>=76,build=pre||fb,any=chor||fc;
+    if(bar===79)put(K,base,{v:.96});
+    else if(!outro){for(const s of (any||build?[0,4,8,12]:[0,8]))put(K,base+s,{v:any?.95:intro?.72:.84})}
+    if(!intro&&!outro){
+      for(const s of [4,12])put(SN,base+s,{v:any?.88:.72});
+      if(build&&bp===3)for(const s of [8,10,12,13,14,15])put(SN,base+s,{v:.56+(s-8)*.05});
+    }
+    if(!outro||bar<78){for(let s=0;s<16;s+=2){if(any&&(s===6||s===14)&&bar%2===1)continue;put(HC,base+s,{v:intro?.42:any?.64:.52})}}
+    if(any&&bar%2===1){for(const s of [6,14])put(HO,base+s,{v:fc?.72:.62})}
+    if(bar<79){
+      const root=cb(ch.bass);
+      if(any){for(const [s,m] of [[0,root],[4,cb(root+12)],[8,root],[12,bp===3?cb(root+5):cb(root+12)]])put(B,base+s,{m,v:fc?.88:.8,d:4})}
+      else{for(const s of [0,8])put(B,base+s,{m:root,v:outro?.5:.7,d:8})}
+    }
+    if(bar===79)put(ST,base,{c:ch.chord,v:.94,d:16});
+    else if(any){for(const s of (bar%2===0?[0,3,6,11]:[0,6,9,14]))put(ST,base+s,{c:ch.chord,v:fc?.82:.74,d:2})}
+    else if(verse&&bar%2===0)put(ST,base,{c:ch.chord,v:.52,d:4});
+    else if(build&&bar%2===1){for(const s of [0,8])put(ST,base+s,{c:ch.chord,v:.62,d:2})}
+    if(any){for(const [bo,s,m,d] of HK){if(bo!==bp)continue;let n=m;if(fc){n+=12;if(bp===3&&s===12)n=87}addLead(base+s,n,fc?.88:.8,fc&&bar>=70&&bp===3&&s===12?6:d)}}
+    else if(verse){for(const [bo,s,m,d] of VR)if(bo===bp)addLead(base+s,m,.68,d)}
+    else if(brg){for(const [bo,s,m,d] of BR)if(bo===bp)addLead(base+s,m,.72,d)}
+    if(verse||build){for(let s=0;s<16;s+=2){const a=base+s;if(ls.has(a))continue;put(AR,a,{m:ch_(ch.chord[(s/2)%4]+12),v:build?.56:.48})}}
+    else if(any){for(let s=0;s<16;s++){const a=base+s;if(ls.has(a)&&s%4!==2)continue;put(AR,a,{m:ch_(ch.chord[s%4]+(s>=8?12:0)),v:s%4===0?.62:.46})}}
+    else if(intro&&bar%2===0){for(let s=0;s<16;s+=4)put(AR,base+s,{m:ch_(ch.chord[s/4]+12),v:.42})}
+  }
+  return{K,SN,HC,HO,B,ST,LD,AR,b8:0,soft:1};
+}
+// Mycelium Pulse 144: psytrance track data (scale runs plus triplets, fractional steps; max 4 simultaneous hits per whole step)
+function psyData(){
+  const K=[],SN=[],HC=[],HO=[],B=[],ST=[],LD=[],AR=[],NB=80*16,cnt=new Int8Array(NB);
+  const r4=n=>Math.round(n*10000)/10000,cb=m=>Math.max(28,Math.min(52,m)),ch_=m=>Math.max(60,Math.min(96,m));
+  const CH=[{bass:42,chord:[66,69,73,78]},{bass:43,chord:[67,71,74,79]},{bass:42,chord:[66,69,73,78]},{bass:40,chord:[64,68,71,76]}];
+  const HK=[[0,0,66,2],[0,2,67,2],[0,4,69,2],[0,6,71,2],[0,8,73,5],[1,0,67,.6667],[1,.6667,69,.6667],[1,1.3333,71,.6667],[1,2,73,.6667],[1,2.6667,74,.6667],[1,3.3333,76,.6667],[1,4,79,5],[2,0,78,2],[2,2,74,2],[2,4,73,2],[2,6,71,2],[2,8,69,6],[3,0,64,1.3333],[3,1.3333,68,1.3333],[3,2.6667,71,1.3333],[3,4,73,2],[3,6,76,6]];
+  const bk=s=>Math.max(0,Math.min(NB-1,Math.floor(s))),ok=s=>cnt[bk(s)]<4,mk=s=>{cnt[bk(s)]++};
+  const put=(arr,s,o)=>{s=r4(s);if(ok(s)){o.step=s;arr.push(o);mk(s)}};
+  let le=-1;const lb=new Set();
+  const addLead=(a,m,v,d)=>{const s=r4(a),dd=r4(d);if(s<le-.001||!ok(s))return;LD.push({step:s,m:ch_(m),v,d:dd});le=s+dd;mk(s);for(let b=bk(s);b<=bk(s+dd-.0001);b++)lb.add(b)};
+  for(let bar=0;bar<80;bar++){
+    const base=bar*16,ch=CH[bar%4],bp=bar%4,ph=Math.floor(bar/4);
+    const intro=bar<8,b1=bar>=8&&bar<16,m1=bar>=16&&bar<32,brk=bar>=32&&bar<40,b2=bar>=40&&bar<48,m2=bar>=48&&bar<72,outro=bar>=72,main=m1||m2,build=b1||b2;
+    if(bar===79)put(K,base,{v:.98,d:4});
+    else if(!outro&&!brk){for(const s of [0,4,8,12])put(K,base+s,{v:main?.98:intro?.78:.88})}
+    else if(brk&&bar%2===0){for(const s of [0,8])put(K,base+s,{v:.65})}
+    if(main){for(const s of [4,12])put(SN,base+s,{v:.9})}
+    else if(build){const bo=bar%8;if(bo>=4){for(const s of (bo>=7?[8,9,10,11,12,13,14,15]:[8,10,12,14]))put(SN,base+s,{v:.5+(s-8)*.06})}}
+    if(!outro||bar<77){for(let s=0;s<16;s+=2){if(main&&s%4===2)continue;put(HC,base+s,{v:main?.54:brk?.34:.44})}}
+    if(main){for(const s of [2,6,10,14])put(HO,base+s,{v:m2?.72:.64})}
+    if(bar<79){
+      const root=cb(ch.bass);
+      if(intro||brk)put(B,base,{m:root,v:.66,d:16});
+      else if(outro)put(B,base,{m:root,v:.52,d:16});
+      else for(const beat of [0,4,8,12])for(let o=1;o<=3;o++)put(B,base+beat+o,{m:cb(root+(o===3&&beat===12&&bp===3?12:0)),v:main?.88:.76,d:1});
+    }
+    if(bar===79)put(ST,base,{c:ch.chord,v:.94,d:16});
+    else if(intro||brk){if(bar%2===0)put(ST,base+6,{c:ch.chord,v:.48,d:6})}
+    else if(main)put(ST,base+(bar%2===0?6:14),{c:ch.chord,v:.66,d:2});
+    if(m1){for(const [bo,rel,m,d] of HK)if(bo===bp)addLead(base+rel,m,.82,d)}
+    else if(m2&&bar<68){for(const [bo,rel,m,d] of HK){if(bo!==bp)continue;let n=m+12,fd=d;if(bo===3&&rel===4){n=90;fd=6}addLead(base+rel,n,.88,fd)}}
+    else if(build||brk){
+      const mode=ph%3;
+      if(mode===0){for(const [rel,m,d] of [[0,ch.chord[0],2],[2,ch.chord[0]+1,2],[4,ch.chord[1],2],[6,ch.chord[2],2],[8,ch.chord[3],5]])addLead(base+rel,m,.72,d)}
+      else if(mode===1){const bu=[66,67,69,71,73,78];bu.forEach((m,i)=>addLead(base+i*.6667,m,.74,i===5?4:.6667))}
+      else{const sp=[78,73,69,74];sp.forEach((m,i)=>addLead(base+i*1.3333,m,.7,i===3?6:1.3333))}
+    }
+    if(main){for(let s=0;s<16;s++){const a=base+s;if(lb.has(a)&&s%4!==0)continue;put(AR,a,{m:ch_(ch.chord[s%4]+(s>=8?12:0)),v:s%4===0?.56:.42,d:1})}}
+    else if(build){for(const bs of [0,8])for(let k=0;k<3;k++){const a=r4(base+bs+k*1.3333);if(lb.has(bk(a)))continue;put(AR,a,{m:ch_(ch.chord[k%4]+12),v:.46,d:1.3333})}}
+  }
+  return{K,SN,HC,HO,B,ST,LD,AR,b8:0,lgap:[4,2,1.2,.6,.6]};
+}
 function csSoftStab(t,c,v,d){const f=ac.createBiquadFilter(),g=ac.createGain(),L=Math.max(d,.35);f.type='lowpass';f.frequency.value=1600;g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.2*v,t+.012);g.gain.exponentialRampToValueAtTime(.001,t+L);for(const n of c){const o=ac.createOscillator();o.type='triangle';o.frequency.setValueAtTime(csF(n),t);o.connect(f);o.start(t);o.stop(t+L+.02)}f.connect(g);g.connect(master);g.connect(csBus())}
 function csSoftLead(t,m,v,d){const o=ac.createOscillator(),o2=ac.createOscillator(),g=ac.createGain(),f=ac.createBiquadFilter(),L=Math.max(d,.18);f.type='lowpass';f.frequency.value=3200;o.type='triangle';o2.type='sine';o.frequency.value=csF(m);o2.frequency.value=csF(m)*2;g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.2*v,t+.006);g.gain.exponentialRampToValueAtTime(.001,t+L);o.connect(f);o2.connect(f);f.connect(g);g.connect(master);g.connect(csBus());o.start(t);o2.start(t);o.stop(t+L+.02);o2.stop(t+L+.02)}
 function csSoftArp(t,m,v){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=csF(m);g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.12*v,t+.004);g.gain.exponentialRampToValueAtTime(.001,t+.35);o.connect(g);g.connect(master);g.connect(csBus());o.start(t);o.stop(t+.37)}
@@ -417,7 +501,7 @@ function rushData(){
   return{K,SN,HC,HO,B,ST,LD,AR,b8:0};
 }
 function buildData(){
-  const thin=(a,g)=>{let l=-99;return a.filter(x=>x.step-l>=g?(l=x.step,true):false)},D=(curSong.data==='rush'?rushData():['neon','breaker','pixel'].includes(curSong.data)?songData(curSong):(({chrome:chromeData,sugar:sugarData,orbital:orbitalData,dnb:dnbData,lofi:lofiData}[curSong.data]||chromeData)())),T=S.diff,cap=[1,1,2,3,4][T],gap=[4,3,3,2,2][T],sd=STEP;
+  const thin=(a,g)=>{let l=-99;return a.filter(x=>x.step-l>=g?(l=x.step,true):false)},D=(curSong.data==='rush'?rushData():['neon','breaker','pixel'].includes(curSong.data)?songData(curSong):(({chrome:chromeData,sugar:sugarData,orbital:orbitalData,dnb:dnbData,lofi:lofiData,anime:animeData,psy:psyData}[curSong.data]||chromeData)())),T=S.diff,cap=[1,1,2,3,4][T],gap=[4,3,3,2,2][T],sd=STEP;
   notes=[];bgm=[];ev=[];
   const E=(x,o)=>{x.o=o;ev.push(o)};
   D.K.forEach(x=>E(x,{t:x.step*sd,k:'ck',v:x.v}));D.SN.forEach(x=>E(x,{t:x.step*sd,k:'cn',v:x.v}));
